@@ -1,0 +1,6 @@
+[
+ {"topic":"What is Agentic AI? Explain goals, planning and tools.","reference":"An agent pursues a goal, plans steps and can use tools.","terms":["goal","plan","tool"]},
+ {"topic":"Explain retrieval augmented generation, document retrieval and the role of context.","reference":"RAG retrieves documents and adds context for generation.","terms":["retriev","document","context","generat"]},
+ {"topic":"Explain API monitoring with latency, errors and throughput.","reference":"Monitor latency, error rate and throughput to diagnose API performance.","terms":["latency","error","throughput"]},
+ {"topic":"How do unit tests use assertions to check expected results?","reference":"A unit test uses assertions to compare actual and expected results.","terms":["unit","assert","expect"]}
+]

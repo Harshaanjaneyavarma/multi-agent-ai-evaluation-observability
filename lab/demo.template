@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evidence lab · Paired evaluation</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f6f4;color:#172f32;font:16px/1.55 system-ui,sans-serif;margin:0}main{max-width:1080px;margin:auto;padding:3vw 5vw}header{background:#10383b;color:#eefbf7;padding:18px 5vw;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}small,label,header{font:600 12px/1.6 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}h1{font-size:clamp(28px,4.2vw,48px);line-height:1.1;letter-spacing:-.045em;margin:.25em 0}h2{letter-spacing:-.025em;margin:0 0 12px}p{margin:8px 0 18px}section{background:white;border:1px solid #dae2dc;border-radius:16px;padding:22px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}strong{font-size:28px;display:block}progress{width:100%;accent-color:#087962;height:16px}button,select{border-radius:8px;background:white;padding:9px;border:1px solid #b8cac2;font:inherit;color:inherit;cursor:pointer}button:hover{border-color:#133c38}.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}#cases{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:15px 0}#cases button{font:600 13px monospace;padding:12px 0}button[aria-pressed=true]{outline:3px solid #153e42;outline-offset:1px}.Fixed,.pass{color:#075e4c;background:#c9eee0}.Regression,.hold{color:#903616;background:#ffdfca}.badge{padding:6px 12px;border-radius:8px;font-weight:700}#issue{margin-top:16px}article{padding:14px;background:#f3f6f4;border-radius:10px}pre{white-space:pre-wrap;overflow-wrap:anywhere}details{margin-top:14px}summary{cursor:pointer}#docs{margin-bottom:18px}footer{color:#465e5b;font-size:14px}input{accent-color:#087962;width:18px;height:18px;vertical-align:middle}label{cursor:pointer}
+@media(max-width:650px){#cases{grid-template-columns:repeat(5,1fr)}.grid{grid-template-columns:1fr;gap:10px}section{padding:16px}main{padding:6vw 4vw}}
+</style>
+<header><span>Evidence lab &nbsp;/&nbsp; Paired evaluation</span><span>Offline demo · 20 fictional packets</span></header>
+<main>
+<small>Prior authorization · Document intake</small>
+<h1>Can the new parser replace the old one?</h1>
+<p>Two rules-based parsers read the same packets. A pass requires the correct route, every source ID and the correct value from each source. This simulation runs without an AI model.</p>
+<section><div class="row"><h2>Release check</h2><label><input type="checkbox" id="fix"> Keep duplicate source IDs</label></div>
+<div class="grid" id="metrics"></div><div id="issue" aria-live="polite"></div></section>
+<section><div class="row"><h2>Inspect a packet</h2><span id="legend"></span></div><div id="cases"></div>
+<div id="packet"></div><div id="docs"></div><div id="facts" class="grid"></div>
+<p id="why"></p><details><summary>Inspect raw trace</summary><pre id="raw"></pre></details></section>
+<footer>READY means that the two fictional documents are present. No coverage or care decision is made. The sample is deliberately designed to expose edge cases. Its pass rates do not estimate real-world accuracy.</footer>
+</main>
+<script>
+const runs=__RUNS__, el=id=>document.getElementById(id);
+let chosen="P16";
+function draw(){
+ const r=runs[Number(el('fix').checked)], changes=Object.values(r.outcomes);
+ el('metrics').innerHTML=['baseline','candidate'].map(k=>{const m=r.summary[k],n=Math.round(m.passed*m.n);return '<div><small>'+k+'</small><strong>'+n+' / '+m.n+' · '+Math.round(m.passed*100)+'%</strong><progress value="'+n+'" max="'+m.n+'"></progress></div>'}).join('');
+ el("issue").innerHTML='<span class="badge '+r.gate.toLowerCase()+'">'+r.gate+'</span> '+(r.reasons.length?'A previously correct packet lost evidence. Inspect P16.':'The corrected parser keeps every source. All demo checks passed.');
+ el("legend").textContent=changes.filter(x=>x==='Fixed').length+' fixed · '+changes.filter(x=>x==='Regression').length+' regressions';
+ el('cases').replaceChildren();
+ for(const [key,outcome] of Object.entries(r.outcomes)){
+  const b=document.createElement('button'); b.className=outcome;b.textContent=key;b.title=outcome;b.setAttribute('aria-pressed',key===chosen);b.onclick=()=>{chosen=key;draw();[...el('cases').children].find(c=>c.textContent===key).focus()};el('cases').append(b)
+ }
+ const pair=r.rows.filter(x=>x.id===chosen), a=pair[0],b=pair[1];
+ el("packet").innerHTML='<h2>'+chosen+' · '+r.outcomes[chosen]+'</h2>';
+ el("docs").replaceChildren();
+ for(const [id,line] of Object.entries(a.documents)){const d=document.createElement("div");d.textContent=id+"  ·  "+line;el('docs').append(d)}
+ el("docs").append('Reference route · '+a.expected_route);
+ el("facts").innerHTML=pair.map(x=>'<article><small>'+x.arm+' · '+(x.passed?'PASS':'FAIL')+'</small><strong>'+x.final+'</strong>'+ (x.facts.map(f=>f.document+' '+f.value).join(' / ')||'No evidence')+'<br>Missing IDs · '+(x.missed.join(', ')||'None')+'<br>Extra IDs · '+(x.extra.join(', ')||'None')+'</article>').join('');
+ el('why').textContent=chosen==="P16"?(b.passed?"The two referrals have identical text and different IDs. The repair preserves both.":"D1 and D2 contain the same text. Deduplicating by text removed D2. Turn on “Keep duplicate source IDs” to compare the repaired run."):"Expected evidence · "+(Object.entries(a.expected_facts).map(([k,v])=>k+' '+v).join(', ')||'None');
+ el('raw').textContent=JSON.stringify(pair,null,2)
+}
+el('fix').onchange=draw;draw()
+</script></html>

@@ -1,0 +1,16 @@
+x-base: &base
+  build: .
+  volumes: ["history:/data"]
+  environment:
+    OLLAMA_BASE_URL: http://host.docker.internal:11434
+    LOCAL_MODEL: llama3.2:1b
+services:
+  api:
+    <<: *base
+    ports: ["127.0.0.1:8000:8000"]
+  dashboard:
+    <<: *base
+    command: python -m streamlit run dashboard.py --server.address=0.0.0.0 --server.headless=true
+    ports: ["127.0.0.1:8501:8501"]
+volumes:
+  history:
